@@ -15,6 +15,8 @@ add_executable(target_exec
     src/Http.cpp
     src/UpstreamClient.cpp
     src/Cache.cpp
+    src/UrlFilter.cpp
+    src/Logger.cpp
 )
 set_target_properties(target_exec PROPERTIES
     CXX_STANDARD 17
@@ -32,3 +34,4 @@ if(MSVC)
 endif()
 
 configure_file(proxy.conf proxy.conf COPYONLY)
+configure_file(rules.txt rules.txt COPYONLY)

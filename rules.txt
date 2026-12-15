@@ -1,0 +1,3 @@
+# First matching rule wins. A plain domain includes subdomains.
+DENY blocked.test
+DENY http://127.0.0.1:9000/blocked*

@@ -17,6 +17,8 @@ Config Config::load(const std::string& path) {
         const auto value = line.substr(pos + 1);
         if (key == "bind") {
             config.bind = value;
+        } else if (key == "rulesFile") {
+            config.rulesFile = value;
         } else if (key == "cacheSizeMb") {
             size_t end;
             config.cacheSizeMb = std::stoi(value, &end);

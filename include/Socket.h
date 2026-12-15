@@ -1,7 +1,9 @@
 #pragma once
 #include <string>
 #ifdef _WIN32
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <winsock2.h>
 #include <ws2tcpip.h>
 using Handle = SOCKET;
@@ -24,6 +26,7 @@ public:
 
     static void init();
     static Socket listenLocal(const std::string& address, int port);
+    bool pending() const;
     Socket acceptLocal(std::string& ip) const;
     static Socket connectTo(const std::string& host, int port);
     void tunnel(const Socket& peer) const;

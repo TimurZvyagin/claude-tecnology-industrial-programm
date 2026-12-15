@@ -44,7 +44,17 @@ std::string decodeChunks(const Socket& socket, std::string data) {
         const auto line = data.substr(pos, end - pos);
         const auto size = number(line.substr(0, line.find(';')), 16);
         pos = end + 2;
-        if (size == 0) return body;
+        if (size == 0) {
+            // A final empty line ends the message, including any trailers.
+            while (true) {
+                receive(socket, data, pos + 2);
+                if (data.compare(pos, 2, "\r\n") == 0) return body;
+                auto tail = data.find("\r\n\r\n", pos);
+                if (tail != std::string::npos) return body;
+                if (data.size() - pos > 32768) throw std::runtime_error("Trailers too large");
+                receive(socket, data, data.size() + 1);
+            }
+        }
         if (size > bodyLimit - body.size()) throw std::runtime_error("Body too large");
         receive(socket, data, pos + size + 2);
         if (data.compare(pos + size, 2, "\r\n") != 0) throw std::runtime_error("Invalid chunk end");
@@ -166,7 +176,7 @@ void HttpRequest::readBody(const Socket& socket, std::string extra) {
 }
 
 std::string HttpRequest::toString() const {
-    auto head = method + " " + path + " HTTP/1.1\r\nHost: " + authority + "\r\n" + forwardedHeaders();
+    auto head = method + " " + path + " HTTP/1.1\r\nHost: " + authority + "\r\nVia: 1.1 CacheProxy\r\n" + forwardedHeaders();
     if (has("content-length")) head += "Content-Length: " + std::to_string(body.size()) + "\r\n";
     return head + "\r\n" + body;
 }

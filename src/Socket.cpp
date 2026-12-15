@@ -4,9 +4,6 @@
 #include <memory>
 #ifndef _WIN32
 #include <poll.h>
-
-#endif
-#ifndef _WIN32
 #include <csignal>
 #include <unistd.h>
 #endif
@@ -64,9 +61,22 @@ Socket Socket::listenLocal(const std::string& address, int port) {
     return listener;
 }
 
+bool Socket::pending() const {
+    pollfd listener{fd, POLLIN, 0};
+#ifdef _WIN32
+    return WSAPoll(&listener, 1, 200) > 0;
+#else
+    return poll(&listener, 1, 200) > 0;
+#endif
+}
+
 Socket Socket::acceptLocal(std::string& ip) const {
     sockaddr_in addr{};
+#ifdef _WIN32
+    int size = sizeof(addr);
+#else
     socklen_t size = sizeof(addr);
+#endif
     Socket client(accept(fd, reinterpret_cast<sockaddr*>(&addr), &size));
     if (!localAddress(addr.sin_addr)) throw std::runtime_error("Local clients only");
     char buffer[INET_ADDRSTRLEN];
@@ -134,6 +144,7 @@ std::string Socket::readHead(std::string& extra) const {
         data.append(block, count);
         const auto end = data.find("\r\n\r\n");
         if (end != std::string::npos) {
+            if (end + 4 > 32768) throw std::runtime_error("Headers too large");
             extra = data.substr(end + 4);
             return data.substr(0, end);
         }
