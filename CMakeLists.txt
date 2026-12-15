@@ -14,6 +14,7 @@ add_executable(target_exec
     src/ClientSession.cpp
     src/Http.cpp
     src/UpstreamClient.cpp
+    src/Cache.cpp
 )
 set_target_properties(target_exec PROPERTIES
     CXX_STANDARD 17

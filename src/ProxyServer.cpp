@@ -6,7 +6,7 @@
 #include <iostream>
 #include <vector>
 
-ProxyServer::ProxyServer(const Config& config) : config(config) {}
+ProxyServer::ProxyServer(const Config& config) : config(config), cache(config.cacheSizeMb) {}
 
 void ProxyServer::start() {
     auto listener = Socket::listenLocal(config.bind, config.port);
@@ -23,10 +23,10 @@ void ProxyServer::start() {
                 client.sendAll("HTTP/1.1 503 Busy\r\nConnection: close\r\n\r\n");
                 continue;
             }
-            sessions.push_back(std::async(std::launch::async, [connection = std::move(client), ip]() mutable {
+            sessions.push_back(std::async(std::launch::async, [this, connection = std::move(client), ip]() mutable {
                 auto socket = std::move(connection);
                 try {
-                    ClientSession session(socket, ip);
+                    ClientSession session(socket, ip, cache);
                     session.handle();
                 } catch (const std::exception& error) {
                     std::cerr << error.what() << std::endl;

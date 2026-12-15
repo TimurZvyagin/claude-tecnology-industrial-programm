@@ -1,8 +1,8 @@
 #include "ClientSession.h"
 #include <stdexcept>
 
-ClientSession::ClientSession(const Socket& socket, const std::string& ip)
-    : client(socket), ip(ip) {}
+ClientSession::ClientSession(const Socket& socket, const std::string& ip, Cache& cache)
+    : client(socket), ip(ip), cache(cache) {}
 
 void ClientSession::reply(int status, const std::string& reason, const std::string& text) {
     client.sendAll("HTTP/1.1 " + std::to_string(status) + " " + reason +
@@ -36,7 +36,15 @@ void ClientSession::handle() {
             return;
         }
 
-        auto response = upstream.fetch(request);
+        const auto key = request.cacheKey();
+        auto hit = cache.find(key);
+        auto response = hit ? std::move(*hit) : upstream.fetch(request);
+        if (!hit) {
+            if (request.method != "GET" && request.method != "HEAD" && response.status < 400)
+                cache.clear();
+            cache.save(key, response);
+        }
+        response.cacheStatus = hit ? "HIT" : (key.empty() ? "BYPASS" : "MISS");
         sent = true;
         client.sendAll(response.toString());
     } catch (const std::exception&) {

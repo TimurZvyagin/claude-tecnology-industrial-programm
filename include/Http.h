@@ -21,6 +21,7 @@ protected:
 struct HttpRequest : HttpMessage {
     std::string method, host, path, url, authority;
     int port = 80;
+    std::string cacheKey() const;
     static HttpRequest parse(const std::string& head);
     void readBody(const Socket& socket, std::string extra);
     std::string toString() const override;
@@ -28,7 +29,8 @@ struct HttpRequest : HttpMessage {
 
 struct HttpResponse : HttpMessage {
     int status = 0;
-    std::string statusLine;
+    std::string statusLine, cacheStatus;
+    int freshSeconds() const;
     static HttpResponse read(const Socket& socket, bool headOnly);
     std::string toString() const override;
 };

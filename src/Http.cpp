@@ -205,6 +205,7 @@ HttpResponse HttpResponse::read(const Socket& socket, bool headOnly) {
 
 std::string HttpResponse::toString() const {
     std::string head = statusLine + "\r\n" + forwardedHeaders();
+    if (!cacheStatus.empty()) head += "X-Cache: " + cacheStatus + "\r\n";
     if (status != 204 && status != 304) {
         auto length = has("content-length") ? getHeader("content-length") : std::to_string(body.size());
         head += "Content-Length: " + length + "\r\n";
