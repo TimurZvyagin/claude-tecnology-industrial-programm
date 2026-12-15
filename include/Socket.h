@@ -25,6 +25,8 @@ public:
     static void init();
     static Socket listenLocal(const std::string& address, int port);
     Socket acceptLocal(std::string& ip) const;
+    static Socket connectTo(const std::string& host, int port);
+    void tunnel(const Socket& peer) const;
     int read(char* data, int size) const;
     void sendAll(const std::string& data) const;
     std::string readHead(std::string& extra) const;

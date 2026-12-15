@@ -12,6 +12,8 @@ add_executable(target_exec
     src/Socket.cpp
     src/ProxyServer.cpp
     src/ClientSession.cpp
+    src/Http.cpp
+    src/UpstreamClient.cpp
 )
 set_target_properties(target_exec PROPERTIES
     CXX_STANDARD 17

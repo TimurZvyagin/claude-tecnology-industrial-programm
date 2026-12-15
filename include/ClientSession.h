@@ -1,5 +1,5 @@
 #pragma once
-#include "Socket.h"
+#include "UpstreamClient.h"
 
 class ClientSession {
 public:
@@ -8,5 +8,6 @@ public:
 private:
     const Socket& client;
     std::string ip;
+    UpstreamClient upstream;
     void reply(int status, const std::string& reason, const std::string& text);
 };

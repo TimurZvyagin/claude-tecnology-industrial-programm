@@ -1,6 +1,11 @@
 #include "Socket.h"
 #include <stdexcept>
 #include <utility>
+#include <memory>
+#ifndef _WIN32
+#include <poll.h>
+
+#endif
 #ifndef _WIN32
 #include <csignal>
 #include <unistd.h>
@@ -67,6 +72,42 @@ Socket Socket::acceptLocal(std::string& ip) const {
     char buffer[INET_ADDRSTRLEN];
     ip = inet_ntop(AF_INET, &addr.sin_addr, buffer, sizeof(buffer));
     return client;
+}
+
+Socket Socket::connectTo(const std::string& host, int port) {
+    addrinfo hints{};
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_family = AF_INET;
+    addrinfo* results = nullptr;
+    if (getaddrinfo(host.c_str(), std::to_string(port).c_str(), &hints, &results))
+        throw std::runtime_error("Unknown host");
+    std::unique_ptr<addrinfo, decltype(&freeaddrinfo)> addresses(results, freeaddrinfo);
+    for (auto p = results; p; p = p->ai_next) {
+        Socket connection(socket(AF_INET, SOCK_STREAM, 0));
+        if (connect(connection.fd, p->ai_addr, static_cast<int>(p->ai_addrlen)) == 0)
+            return connection;
+    }
+    throw std::runtime_error("Connection failed");
+}
+
+void Socket::tunnel(const Socket& peer) const {
+    const Socket* ends[] = {this, &peer};
+    pollfd sockets[] = {{fd, POLLIN, 0}, {peer.fd, POLLIN, 0}};
+    char block[16384];
+    while (true) {
+#ifdef _WIN32
+        const int ready = WSAPoll(sockets, 2, 120000);
+#else
+        const int ready = poll(sockets, 2, 120000);
+#endif
+        if (ready <= 0) return;
+        for (int i = 0; i < 2; ++i) {
+            if (sockets[i].revents == 0) continue;
+            const int n = ends[i]->read(block, sizeof(block));
+            if (n == 0) return;
+            ends[1 - i]->sendAll(std::string(block, n));
+        }
+    }
 }
 
 int Socket::read(char* data, int size) const {
